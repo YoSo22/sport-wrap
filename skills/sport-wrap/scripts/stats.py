@@ -16,39 +16,59 @@ def summarize(rows,year,until):
         if key in unique and r!=unique[key]: raise ValueError('Conflicting versions of one id')
         unique[key]=r
     days=set()
-    run=Decimal(0)
-    missing=0
-    clubs=Counter()
+    profiles={}
     gear={}
     by_sport=Counter()
-    longest=None
+    months=[0]*12
+    fields=('meters','seconds','ascent_m','sets','reps','lengths','rounds','matches','load_kg')
     for r in unique.values():
         day=dt.date.fromisoformat(r['date'])
         days.add(day)
-        by_sport[r['sport']]+=1
+        months[day.month-1]+=1
+        sport=r['sport']
+        by_sport[sport]+=1
+        info=profiles.setdefault(sport,dict(days=set(),months=[0]*12,clubs=Counter(),metrics={}))
+        info['days'].add(day)
+        info['months'][day.month-1]+=1
+        info['clubs'].update(set(r.get('clubs',[])))
         for item in set(r.get('gear',[])):
             gear[item]=min(gear.get(item,day),day)
-        if r['sport']!='run': continue
-        clubs.update(set(r.get('clubs',[])))
-        if r.get('meters') is None:
-            missing+=1
-            continue
-        distance=Decimal(str(r['meters']))
-        if not distance.is_finite() or distance<0: raise ValueError('Invalid distance')
-        run+=distance
-        if longest is None or distance>longest[0]: longest=(distance,r['id'])
+        for key in fields:
+            if r.get(key) is None: continue
+            v=Decimal(str(r[key]))
+            if not v.is_finite() or v<0: raise ValueError(f'Invalid {key}')
+            if key in ('sets','reps','lengths','rounds','matches') and v%1:
+                raise ValueError('Count must be integral')
+            metric=info['metrics'].setdefault(key,dict(observed=0,maximum=v,max_id=r['id']))
+            metric['observed']+=1
+            if key!='load_kg': metric['known_sum']=metric.get('known_sum',0)+v
+            if v>metric['maximum']:
+                metric.update(maximum=v,max_id=r['id'])
+    for sport,info in profiles.items():
+        info['days']=sorted(day.strftime('%m-%d') for day in info['days'])
+        for metric in info['metrics'].values():
+            metric['missing']=by_sport[sport]-metric['observed']
+            for name in ['maximum','known_sum']:
+                if name in metric: metric[name]=str(metric[name])
     best=current=0
     previous=end=None
     for day in sorted(days):
         current=current+1 if previous and (day-previous).days==1 else 1
         if current>best: best,end=current,day
         previous=day
-    return dict(year=year,until=cutoff.strftime('%m-%d'),activities=len(unique),
+    result=dict(year=year,until=cutoff.strftime('%m-%d'),activities=len(unique),
                 days=[d.strftime('%m-%d') for d in sorted(days)],sports=by_sport,
-                run_km_known=str(run/1000),missing_run_distances=missing,
-                longest_known_run_id=longest[1] if longest else None,
+                monthly_sessions=months,profiles=profiles,
                 streak_days=best,streak_end=str(end) if end else None,
-                clubs=dict(clubs.most_common()),gear_first_seen_in_period={k:str(v) for k,v in gear.items()})
+                gear_first_seen_in_period={k:str(v) for k,v in gear.items()})
+    if 'run' in profiles:
+        running=profiles['run']
+        dist=running['metrics'].get('meters',{})
+        result.update(run_km_known=str(Decimal(dist.get('known_sum',0))/1000),
+                      missing_run_distances=dist.get('missing',by_sport['run']),
+                      longest_known_run_id=dist.get('max_id'),
+                      clubs=dict(running['clubs'].most_common()))
+    return result
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()

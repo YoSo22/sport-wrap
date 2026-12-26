@@ -10,7 +10,7 @@ def prepare(data):
     themes={'solid':['161616 f6f2e7 ff532a','f6f2e7 161616 cc3210'],
             'aurora':['191341 ffeee6 ffaf96','eee5ff 24174d c53a49'],
             'track':['092737 eaffc5 1d907e','ecf3dc 092737 8fcdb8'],
-            'print':PALETTE}
+            'tide':['142654 fff3d8 ff9c71','f7ede2 142654 b83d2d'],'print':PALETTE}
     palette=themes[style]
     year = data['year']
     date = lambda md: dt.date.fromisoformat(f'{year}-{md}')
@@ -21,7 +21,15 @@ def prepare(data):
     if not 1<=len(cards)<=9: raise ValueError('Use 1–9 cards')
     for i,c in enumerate(cards):
         mode=c['mode']
-        if mode not in range(9): raise ValueError('Unknown mode')
+        if type(mode) is not int or mode not in range(15): raise ValueError('Unknown mode')
+        if mode in (13,14):
+            import math
+            seq=c.get('series',[])
+            if not isinstance(seq,list) or not all(type(v) in (float,int) and math.isfinite(v) for v in seq):
+                raise ValueError('Series requires finite measurements')
+            if mode==13 and (len(seq)!=12 or min(seq)<0 or any(seq[int(end.month):])):
+                raise ValueError('Supply twelve nonnegative months through cutoff')
+            if mode==14 and not 2<=len(seq)<=2000: raise ValueError('Need 2–2000 ordered samples')
         if mode==8: c['value']=str(len(days))
         if not c['left'].strip() or not c['value'].strip(): raise ValueError('Missing title or value')
         if mode in [6,7]:

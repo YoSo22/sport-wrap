@@ -14,3 +14,5 @@ __pycache__/
 !skills/sport-wrap/assets/layout.html
 *.json
 !examples/demo.json
+!examples/routes.json
+docs/images/scene-*.png

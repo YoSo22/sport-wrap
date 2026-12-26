@@ -4,6 +4,7 @@
 
 | Направление | Запрос в Pinterest | Стартовый шаблон |
 |---|---|---|
+| Тёплая и холодная печать | grain sports poster cobalt apricot motion | tide |
 | Строгий плакат | swiss typography running poster minimal | solid |
 | Спортивный ритм | athletics track kinetic typography poster | track |
 | Свет и зерно | grainy aurora mesh gradient typography | aurora |

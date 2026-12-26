@@ -14,6 +14,25 @@ class Wrap(unittest.TestCase):
         self.assertEqual(result['clubs'],{'A':3})
         self.assertEqual(result['missing_run_distances'],1)
         with self.assertRaises(ValueError): summarize([a,dict(a,meters=7)],2024,'2024-12-31')
+    def test_multisport(self):
+        rows=[dict(id=str(j),sport=s,date='2024-01-02',**item) for j,(s,item) in enumerate([
+            ('swim',dict(lengths=20,meters=500)),('strength',dict(load_kg=30,sets=3)),
+            ('strength',dict(load_kg=45)),('yoga',dict(seconds=2400)),('dance',dict(clubs=['A']))])]
+        r=summarize(rows,2024,'2024-12-31')
+        self.assertNotIn('run_km_known',r)
+        self.assertEqual(len(r['days']),1)
+        self.assertEqual(r['monthly_sessions'][0],5)
+        strength=r['profiles']['strength']['metrics']
+        self.assertEqual(strength['sets']['missing'],1)
+        self.assertNotIn('known_sum',strength['load_kg'])
+        self.assertEqual(strength['load_kg']['maximum'],'45')
+        self.assertEqual(r['profiles']['dance']['clubs']['A'],1)
+        self.assertEqual(r['profiles']['swim']['metrics']['lengths']['known_sum'],'20')
+    def test_series(self):
+        spec=dict(year=2025,style='track',cards=[dict(mode=13,left='Тренировки',value='5',series=[1]*10)])
+        with self.assertRaises(ValueError): prepare(spec)
+        spec['cards'][0].update(mode=14,series=[])
+        with self.assertRaises(ValueError): prepare(spec)
     def test_dates(self):
         spec=dict(year=2025,style='solid',days=['02-29'],cards=[dict(mode=8,left='дней')])
         with self.assertRaises(ValueError): prepare(spec)
