@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sport Wrap"
+  short_description: "Спортивные итоги года из Garmin и Strava"
+  default_prompt: "Используй $sport-wrap, чтобы собрать мои спортивные итоги года."

@@ -1,0 +1,30 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sport Wrap</title>
+<style>/*fonts*/
+*{box-sizing:border-box}body{margin:0;background:#191821;color:#fff;font:16px Onest,Arial}main{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;padding:16px}canvas{width:min(95vw,48vh);height:auto}section{width:min(92vw,400px)}select,input,textarea,button{font:inherit;border:0;border-radius:8px;padding:10px;background:#373541;color:white}select,input,textarea{width:100%;margin:5px 0 12px}button{cursor:pointer;background:#d6fa96;color:#182124;margin:5px 0}label{display:block;color:#ddd}textarea{height:92px}</style>
+<main><div id="view"></div><section><select id="pick"></select><label>Заголовок<input id="left"></label><label>Число<input id="value"></label><label>Факт · до трёх строк<textarea id="caption"></textarea></label><button id="png">Скачать PNG</button> <button id="save">Сохранить JSON</button></section></main>
+<script>
+const data=/*payload*/,cards=data.cards,active=new Set(data.days),fonts=['Onest','Unbounded','Onest','Unbounded','Onest']
+/*renderer*/
+const $=id=>document.getElementById(id)
+$('view').append(screen)
+function still(i){render(screen,cards[i],1.53);return screen.toDataURL().split(',')[1]}
+function show(){
+ const p=cards[$('pick').selectedIndex]
+ $('left').value=p.left;$('value').value=p.value;$('value').disabled=p.mode===8
+ $('caption').value=[p.right,p.extra].filter(Boolean).join('\n')
+ render(screen,p,1.53)
+}
+const ready=Promise.all(fonts.map(f=>document.fonts.load('900 100px '+f))).then(()=>{
+ cards.forEach((p,i)=>$('pick').add(new Option((i+1)+' · '+p.left)));show()
+})
+$('pick').onchange=show
+for(const key of ['left','value','caption'])$(key).oninput=()=>{
+ let p=cards[$('pick').selectedIndex]
+ if(key==='caption'){p.right=$('caption').value.split('\n').slice(0,3).join('\n');p.extra=''}
+ else {p[key]=$(key).value;if(key==='left')delete p.titleLines}
+ render(screen,p,1.53)
+}
+function download(name,url){let a=document.createElement('a');a.download=name;a.href=url;a.click()}
+$('png').onclick=()=>download('story-'+($('pick').selectedIndex+1)+'.png',screen.toDataURL())
+$('save').onclick=()=>download('wrap.json',URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})))
+</script></html>

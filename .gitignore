@@ -1,0 +1,16 @@
+output/
+private/
+.venv/
+__pycache__/
+*.pyc
+.env*
+*.fit
+*.gpx
+*.tcx
+*.csv
+*.zip
+*.mp4
+*.html
+!skills/sport-wrap/assets/layout.html
+*.json
+!examples/demo.json
